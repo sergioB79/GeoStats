@@ -11,7 +11,9 @@ GeoStats is a full-screen intelligence dashboard built on top of Crucix. It pull
 Designed to run as a live desktop wallpaper via Wallpaper Engine (Web Wallpaper type, pointed at `http://localhost:3117`). Everything fits the screen. Nothing overflows.
 
 ---
+<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/edf7d74f-a456-42a0-a1ee-2e2ae95410d8" />
 
+---
 ## What's Different from Crucix
 
 GeoStats is a substantial redesign of the original Crucix dashboard. The data pipeline and source architecture are unchanged — all credit for that goes to [calesthio](https://github.com/calesthio/Crucix). What changed:
