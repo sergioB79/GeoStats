@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CRUCIX — Intelligence Terminal</title>
+<title>GeoStats v1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -14,12 +14,14 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#020408;--panel:rgba(6,14,22,0.82);--glass:rgba(10,20,32,0.55);
-  --border:rgba(100,240,200,0.12);--border-bright:rgba(100,240,200,0.3);
-  --text:#e8f4f0;--dim:#6a8a82;--accent:#64f0c8;--accent2:#44ccff;
-  --warn:#ffb84c;--danger:#ff5f63;--mono:'IBM Plex Mono',monospace;--sans:'Space Grotesk',sans-serif;
+  --bg:#06090f;--panel:rgba(8,14,26,0.96);--glass:rgba(10,18,32,0.72);
+  --border:rgba(45,85,155,0.18);--border-bright:rgba(45,85,155,0.38);
+  --text:#c8d8ea;--dim:#4a6480;
+  --accent:#e8a020;--accent2:#2090e0;--green:#20d880;
+  --warn:#e87820;--danger:#e02845;
+  --mono:'IBM Plex Mono',monospace;--sans:'Space Grotesk',sans-serif;
 }
-html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden}
 .bg-grid{position:fixed;inset:0;pointer-events:none;opacity:0;
   background-image:linear-gradient(rgba(100,240,200,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(100,240,200,0.03) 1px,transparent 1px);
   background-size:60px 60px;mask-image:radial-gradient(ellipse at 50% 30%,black 20%,transparent 70%)}
@@ -29,237 +31,212 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--s
 .scanline::after{content:'';position:absolute;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(100,240,200,0.12),transparent);animation:scanMove 4s linear infinite}
 @keyframes scanMove{0%{top:-2px}100%{top:100%}}
 
+/* MAIN */
+#main{opacity:0;height:100vh;padding:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;flex-shrink:0;border-bottom:1px solid var(--border);background:var(--panel);height:44px;padding:0}
+.top-brand{display:flex;align-items:center;gap:10px;padding:0 14px;border-right:1px solid var(--border);height:100%;min-width:170px}
+.brand{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:0.05em;color:var(--text)}
+.regime-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;font-family:var(--mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;border:1px solid rgba(224,40,69,0.3);color:rgba(255,160,170,0.9);background:rgba(224,40,69,0.07)}
+.regime-chip .blink{width:5px;height:5px;border-radius:50%;background:var(--danger);box-shadow:0 0 6px var(--danger);animation:pulse-blink 1.5s ease-in-out infinite}
+@keyframes pulse-blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.top-markets{display:flex;align-items:center;flex:1;height:100%;overflow:hidden}
+.mkt-item{display:flex;align-items:baseline;gap:6px;padding:0 14px;border-right:1px solid var(--border);height:100%;align-items:center;font-family:var(--mono);white-space:nowrap}
+.mkt-label{font-size:9px;color:var(--dim);letter-spacing:0.06em}
+.mkt-val{font-size:13px;font-weight:700}
+.mkt-chg{font-size:10px}
+.mkt-up{color:var(--green)}
+.mkt-dn{color:var(--danger)}
+.top-right{display:flex;align-items:center;gap:0;height:100%}
+.meta-pill{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:0.04em;padding:0 12px;border-left:1px solid var(--border);height:100%;display:flex;align-items:center}
+.meta-pill .v{color:var(--text);font-weight:500}
+.alert-badge{padding:0 12px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;border-left:1px solid rgba(224,40,69,0.4);color:rgba(255,160,170,0.95);background:rgba(224,40,69,0.12);height:100%;display:flex;align-items:center}
+
+/* GRID - 3 columns */
+.grid{display:grid;grid-template-columns:340px 1fr 310px;flex:1;min-height:0;overflow:hidden}
+.col{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+.col:last-child{border-right:none}
+#centerCol{overflow:hidden;display:flex;flex-direction:column}
+
+/* PANEL BASE */
+.g-panel{background:var(--glass);padding:10px 12px;position:relative}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sec-head h3{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)}
+.badge{font-family:var(--mono);font-size:9px;padding:2px 6px;border:1px solid var(--border);color:var(--accent2)}
+
+/* ── LEFT COL: AI IDEAS ── */
+.ideas-panel-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;border-bottom:1px solid var(--border)}
+.ideas-panel-head{padding:10px 12px 8px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+.ideas-panel-head h2{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)}
+.ideas-src-badge{font-family:var(--mono);font-size:9px;padding:2px 8px;border:1px solid}
+.ideas-src-badge.llm{color:#c880f0;border-color:rgba(200,128,240,0.35);background:rgba(200,128,240,0.06)}
+.ideas-src-badge.static{color:var(--dim);border-color:var(--border)}
+.ideas-scroll{flex:1;overflow-y:auto;padding:10px 12px;scrollbar-width:thin;scrollbar-color:rgba(45,85,155,0.3) transparent}
+.idea-card{border-left:3px solid var(--accent);padding:10px 12px;margin-bottom:10px;background:rgba(232,160,32,0.03)}
+.idea-card:last-child{margin-bottom:0}
+.idea-card-top{display:flex;align-items:center;gap:7px;margin-bottom:6px;flex-wrap:wrap}
+.idea-type{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;padding:2px 8px;border:1px solid;font-weight:600}
+.idea-type.long{color:var(--green);border-color:rgba(32,216,128,0.4)}
+.idea-type.short{color:var(--danger);border-color:rgba(224,40,69,0.4)}
+.idea-type.hedge{color:var(--warn);border-color:rgba(232,120,32,0.4)}
+.idea-type.watch{color:var(--accent2);border-color:rgba(32,144,224,0.4)}
+.idea-type.avoid{color:var(--dim);border-color:rgba(74,100,128,0.35)}
+.idea-ticker-badge{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:700}
+.idea-horiz{font-family:var(--mono);font-size:9px;color:var(--dim);padding:2px 5px;border:1px solid var(--border)}
+.idea-conf{font-family:var(--mono);font-size:9px;margin-left:auto}
+.conf-high{color:var(--green)}
+.conf-med{color:var(--accent)}
+.conf-low{color:var(--dim)}
+.idea-title{font-size:15px;font-weight:600;color:var(--text);line-height:1.35;margin-bottom:6px}
+.idea-body{font-size:13px;line-height:1.6;color:#7a9ab8}
+.idea-risk-line{font-size:11px;color:var(--warn);margin-top:5px}
+.ideas-empty{padding:24px 16px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:11px;line-height:1.8}
+.disclosure{font-family:var(--mono);font-size:8px;color:rgba(74,100,128,0.55);line-height:1.5;padding:8px 12px;border-top:1px solid var(--border)}
+
+/* ── LEFT COL BOTTOM: RISK + MARKETS ── */
+.risk-panel{flex:0 0 auto;border-top:1px solid var(--border)}
+.risk-panel-head{padding:6px 8px 4px;display:flex;align-items:center;justify-content:space-between}
+.risk-panel-head h3{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)}
+.risk-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr}
+.risk-item{padding:5px 7px;border-bottom:1px solid var(--border)}
+.risk-label{font-family:var(--mono);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em}
+.risk-val{font-family:var(--mono);font-size:13px;font-weight:700;margin-top:2px;line-height:1}
+.risk-sub{font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:2px}
+
+/* ── CENTER: SIGNALS (top) ── */
+.signals-panel{flex:0 0 auto;border-bottom:1px solid var(--border);overflow:hidden}
+.signals-inner{padding:8px 12px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(45,85,155,0.3) transparent}
+.signal-item{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(45,85,155,0.1)}
+.signal-item:last-child{border-bottom:none;padding-bottom:0}
+.signal-num{font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:700;flex-shrink:0;width:22px}
+.signal-text{font-size:13px;line-height:1.5;color:var(--text)}
+
+/* ── CENTER: MAP AREA (bottom, flex:1) ── */
+.center-lower{flex:1;display:flex;min-height:0}
+.map-container{flex:1;min-height:0;background:radial-gradient(ellipse at center,rgba(3,6,14,1),rgba(2,4,8,1));position:relative;overflow:hidden;border-right:1px solid var(--border)}
+
 /* BOOT */
 #boot{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg)}
-.logo-ring{width:120px;height:120px;border:2px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;opacity:0}
+.logo-ring{width:160px;height:160px;border:2px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;opacity:0}
 .logo-ring::before{content:'';position:absolute;inset:-8px;border:1px solid var(--border);border-radius:50%;border-top-color:var(--accent);animation:spin 2s linear infinite}
 .logo-ring::after{content:'';position:absolute;inset:-16px;border:1px solid rgba(100,240,200,0.06);border-radius:50%;border-bottom-color:rgba(100,240,200,0.15);animation:spin 3s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
-.logo-text{font-family:var(--mono);font-size:18px;font-weight:700;letter-spacing:0.2em;color:var(--accent)}
+.logo-text{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:0.08em;color:var(--accent)}
 #bootLines{margin-top:32px;font-family:var(--mono);font-size:12px;color:var(--dim);text-align:left;line-height:2;min-width:340px;opacity:0}
 #bootLines .ok{color:var(--accent)}
 #bootLines .count{color:var(--accent);font-weight:600}
 #bootFinal{margin-top:24px;font-family:var(--mono);font-size:14px;font-weight:600;color:var(--accent);letter-spacing:0.15em;opacity:0}
 
-/* MAIN */
-#main{opacity:0;min-height:100vh;position:relative;padding:10px 12px}
-
-/* TOPBAR */
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border:1px solid var(--border);background:var(--panel);backdrop-filter:blur(20px);flex-wrap:wrap;gap:10px}
-.top-left{display:flex;align-items:center;gap:14px}
-.brand{font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:0.12em;text-transform:uppercase}
-.regime-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;font-family:var(--mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;border:1px solid rgba(255,95,99,0.3);color:#ffd8d9;background:rgba(255,95,99,0.08)}
-.regime-chip .blink{width:6px;height:6px;border-radius:50%;background:var(--danger);box-shadow:0 0 8px var(--danger);animation:pulse-blink 1.5s ease-in-out infinite}
-@keyframes pulse-blink{0%,100%{opacity:1}50%{opacity:0.3}}
-.top-center{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.region-btn{border:1px solid var(--border);background:rgba(255,255,255,0.02);color:var(--dim);font-family:var(--mono);font-size:11px;padding:6px 12px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:all 0.2s}
-.region-btn:hover{border-color:var(--accent);color:var(--text)}
-.region-btn.active{color:#03140d;background:var(--accent);border-color:var(--accent)}
-.top-right{display:flex;align-items:center;gap:10px}
-.meta-pill{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:0.06em;padding:5px 10px;border:1px solid var(--border)}
-.meta-pill .v{color:var(--text);font-weight:500}
-.alert-badge{padding:5px 12px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;border:1px solid rgba(255,95,99,0.4);color:#fff;background:linear-gradient(135deg,rgba(255,95,99,0.2),rgba(255,95,99,0.08))}
-
-/* GRID */
-.grid{display:grid;grid-template-columns:240px 1fr 340px;gap:10px;margin-top:10px;min-height:calc(100vh - 100px)}
-.col{display:flex;flex-direction:column;gap:10px}
-.g-panel{border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(16px);padding:12px;position:relative;overflow:hidden}
-.g-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(100,240,200,0.15),transparent);pointer-events:none}
-.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.sec-head h3{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim)}
-.badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border:1px solid var(--border);color:var(--accent)}
-
-/* LEFT RAIL */
-.layer-item{display:flex;align-items:center;justify-content:space-between;padding:8px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);margin-bottom:4px}
-.layer-left{display:flex;align-items:center;gap:8px}
-.ldot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-.ldot.air{background:var(--accent);box-shadow:0 0 6px rgba(100,240,200,0.4)}
-.ldot.thermal{background:var(--danger);box-shadow:0 0 6px rgba(255,95,99,0.4)}
-.ldot.sdr{background:var(--accent2);box-shadow:0 0 6px rgba(68,204,255,0.4)}
-.ldot.nuke{background:#ffe082;box-shadow:0 0 6px rgba(255,224,130,0.4)}
-.ldot.incident{background:var(--warn);box-shadow:0 0 6px rgba(255,184,76,0.4)}
-.ldot.maritime{background:#b388ff;box-shadow:0 0 6px rgba(179,136,255,0.4)}
-.ldot.health{background:#69f0ae;box-shadow:0 0 6px rgba(105,240,174,0.4)}
-.ldot.news{background:#81d4fa;box-shadow:0 0 6px rgba(129,212,250,0.4)}
-.ldot.space{background:#e0b0ff;box-shadow:0 0 6px rgba(224,176,255,0.4)}
-.layer-name{font-size:12px;font-weight:500}
-.layer-sub{font-size:10px;color:var(--dim)}
-.layer-count{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent)}
-.nuke-ok{padding:8px;border:1px solid rgba(100,240,200,0.15);background:rgba(100,240,200,0.04);font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:8px}
-.site-row{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px;display:flex;justify-content:space-between}
-.site-val{font-family:var(--mono);color:var(--accent);font-size:10px}
-.econ-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px}
-.econ-row .elabel{color:var(--dim)}
-.econ-row .eval{font-family:var(--mono);font-weight:600}
-
-/* CENTER: MAP */
-.map-container{flex:1;min-height:560px;border:1px solid var(--border);background:radial-gradient(ellipse at center,rgba(4,12,20,1),rgba(2,4,8,1));position:relative;overflow:hidden}
-#globeViz{width:100%;height:100%;cursor:grab}
-#globeViz:active{cursor:grabbing}
-#globeViz canvas{outline:none}
-#flatMapSvg .land{fill:rgba(180,200,210,0.08);stroke:rgba(200,220,230,0.15);stroke-width:0.5}
-#flatMapSvg .land:hover{fill:rgba(100,240,200,0.08)}
-#flatMapSvg .graticule{fill:none;stroke:rgba(100,240,200,0.04);stroke-width:0.4}
-#flatMapSvg .border{fill:none;stroke:rgba(200,220,230,0.08);stroke-width:0.3}
-@keyframes pulse-conflict{0%,100%{opacity:0.5;stroke-width:1.5}50%{opacity:0.9;stroke-width:2.5}}
-.conflict-ring{animation:pulse-conflict 2.5s ease-in-out infinite}
-@keyframes dash-flow{to{stroke-dashoffset:-20}}
-.corridor-flow{animation:dash-flow 2s linear infinite}
-.map-legend{position:absolute;bottom:10px;left:12px;display:flex;gap:14px;font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:0.06em;text-transform:uppercase;z-index:5;flex-wrap:wrap}
-.leg-item{display:flex;align-items:center;gap:5px}
-.leg-dot{width:8px;height:8px;border-radius:50%}
-.map-hint{position:absolute;top:8px;right:12px;font-family:var(--mono);font-size:9px;color:var(--dim);z-index:5;opacity:0.6;letter-spacing:0.05em}
-.map-hint-id{position:absolute;top:8px;right:12px}
-.map-controls{position:absolute;top:8px;left:12px;z-index:6;display:flex;flex-direction:column;gap:4px}
-.map-ctrl-btn{width:28px;height:28px;border:1px solid var(--border);background:rgba(0,0,0,0.6);color:var(--dim);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all 0.2s;font-family:var(--mono)}
-.map-ctrl-btn:hover{color:var(--accent);border-color:var(--border-bright);background:rgba(100,240,200,0.06)}
-.map-ctrl-btn.map-toggle{font-size:14px}
-.map-ctrl-btn.off{opacity:0.4}
-/* Map popup */
-.map-popup{position:absolute;z-index:20;width:280px;padding:12px;background:rgba(6,10,14,0.95);border:1px solid rgba(100,240,200,0.25);backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,0.5);pointer-events:auto;display:none}
-.map-popup.show{display:block}
-.map-popup .pp-head{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px}
-.map-popup .pp-text{font-size:11px;line-height:1.4;color:#c8d8d2}
-.map-popup .pp-meta{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:6px}
-.map-popup .pp-close{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer}
-/* News label on map */
-.news-icon{fill:rgba(129,212,250,0.8);filter:drop-shadow(0 0 3px rgba(129,212,250,0.4));transition:fill .2s}
-.news-icon:hover{fill:rgba(129,212,250,1)}
-
-/* LOWER GRID — flex layout for responsive panel sizing */
-.lower{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-start}
-.lower .g-panel{min-width:0;box-sizing:border-box}
-.lower .lp-ticker{flex:1.2 1 240px;max-width:380px}
-.lower .lp-delta{flex:1 1 200px;max-width:300px}
-.lower .lp-macro{flex:2.5 1 360px}
-.lower .lp-ideas{flex:1.5 1 300px}
-.lower-wide{width:100%}
-.metrics-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
-.mc{padding:10px;border:1px solid rgba(255,255,255,0.05);background:rgba(255,255,255,0.02)}
-.mc .ml{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--dim)}
-.mc .mv{font-family:var(--mono);font-size:18px;font-weight:600;margin-top:6px;display:block}
-.mc .ms{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:4px;display:block}
-.mc .mbar{height:3px;margin-top:8px;background:rgba(255,255,255,0.06);border-radius:1px;overflow:hidden}
-.mc .mbar span{display:block;height:100%;border-radius:1px;background:linear-gradient(90deg,rgba(68,204,255,0.4),var(--accent))}
-.spark{display:flex;align-items:flex-end;gap:2px;height:24px;margin-top:6px}
-.spark-bar{width:6px;background:linear-gradient(to top,rgba(100,240,200,0.3),var(--accent));border-radius:1px 1px 0 0;transition:height 0.3s}
-.signal-row{padding:8px 10px;border-left:2px solid rgba(100,240,200,0.2);margin-bottom:4px;background:rgba(255,255,255,0.02)}
-.signal-row strong{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:2px}
-.signal-row p{font-size:11px;line-height:1.35;color:#c8d8d2}
-.src-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.src-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(255,255,255,0.04);font-size:11px}
-.sd{width:5px;height:5px;border-radius:50%}
-.sd.ok{background:var(--accent);box-shadow:0 0 4px rgba(100,240,200,0.4)}
-.sd.err{background:var(--danger);box-shadow:0 0 4px rgba(255,95,99,0.4)}
-
-/* RIGHT: OSINT FEED */
-.feed{flex:1;overflow-y:auto;max-height:calc(100vh - 160px);padding-right:3px}
-.feed::-webkit-scrollbar{width:3px}
-.feed::-webkit-scrollbar-thumb{background:rgba(100,240,200,0.2);border-radius:2px}
-.ic{padding:10px;border:1px solid rgba(255,255,255,0.05);border-left:2px solid rgba(68,204,255,0.4);background:rgba(255,255,255,0.02);margin-bottom:6px}
-.ic.urgent{border-left-color:var(--danger)}
-.ic .ic-ch{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:3px}
-.ic .ic-v{color:var(--warn);font-weight:700;padding:1px 5px;border:1px solid rgba(255,184,76,0.3);background:rgba(255,184,76,0.08)}
-.ic .ic-t{font-size:11px;line-height:1.4;color:#c8d8d2}
-.ic .ic-m{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:4px;display:flex;gap:6px}
-.ic .ic-fl{color:var(--accent2)}
-.sm{display:flex;align-items:center;justify-content:space-between;padding:8px;border:1px solid rgba(255,255,255,0.04);margin-bottom:4px}
-.sm .sml{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.05em}
-.sm .smb{flex:1;height:4px;margin:0 10px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden}
-.sm .smb span{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,rgba(68,204,255,0.3),var(--accent))}
-.sm .smv{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent);min-width:32px;text-align:center;padding:3px 6px;border:1px solid var(--border-bright);background:rgba(100,240,200,0.06)}
-
-/* LEVERAGEABLE IDEAS */
-.idea-card{padding:10px;border:1px solid rgba(100,240,200,0.1);background:rgba(100,240,200,0.03);margin-bottom:6px}
-.idea-card .idea-type{font-family:var(--mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;padding:2px 6px;border:1px solid;display:inline-block;margin-bottom:4px}
-.idea-card .idea-type.long{color:var(--accent);border-color:rgba(100,240,200,0.3)}
-.idea-card .idea-type.short{color:var(--danger);border-color:rgba(255,95,99,0.3)}
-.idea-card .idea-type.hedge{color:var(--warn);border-color:rgba(255,184,76,0.3)}
-.idea-card .idea-type.watch{color:var(--accent2);border-color:rgba(68,204,255,0.3)}
-.idea-card .idea-type.avoid{color:#b0bec5;border-color:rgba(176,190,197,0.3)}
-.idea-card .idea-title{font-size:12px;font-weight:600;margin-bottom:3px}
-.idea-card .idea-text{font-size:10px;line-height:1.4;color:var(--dim)}
-.idea-card .idea-conf{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:4px}
-.disclosure{font-family:var(--mono);font-size:8px;color:rgba(106,138,130,0.6);line-height:1.4;padding:6px;border-top:1px solid rgba(255,255,255,0.04);margin-top:6px}
-
-/* NEWS TICKER */
-.ticker-wrap{overflow:hidden;max-height:320px;position:relative;border:1px solid rgba(100,240,200,0.08);background:rgba(0,0,0,0.15)}
-.ticker-wrap::before,.ticker-wrap::after{content:'';position:absolute;left:0;right:0;height:30px;z-index:2;pointer-events:none}
-.ticker-wrap::before{top:0;background:linear-gradient(to bottom,rgba(14,17,22,0.95),transparent)}
-.ticker-wrap::after{bottom:0;background:linear-gradient(to top,rgba(14,17,22,0.95),transparent)}
-.ticker-track{display:flex;flex-direction:column;animation:tickerScroll var(--ticker-duration,30s) linear infinite}
-.ticker-wrap:hover .ticker-track{animation-play-state:paused}
-@keyframes tickerScroll{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}
-.tk-card{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.03);cursor:default;transition:background 0.2s}
-.tk-card.clickable{cursor:pointer}
-.tk-card .tk-link{display:none;margin-left:auto;font-size:10px;color:var(--dim);transition:color 0.2s}
-.tk-card.clickable .tk-link{display:inline-flex;align-items:center}
-.tk-card.clickable:hover .tk-link{color:var(--accent)}
-.tk-card:hover{background:rgba(100,240,200,0.04)}
-.tk-card.urgent{border-left:2px solid var(--danger)}
-.tk-src{font-family:var(--mono);font-size:8px;letter-spacing:0.08em;text-transform:uppercase;padding:1px 5px;border:1px solid;display:inline-block;margin-right:4px}
-.tk-src.bbc{color:#64b5f6;border-color:rgba(100,181,246,0.3)}
-.tk-src.nyt{color:#b0bec5;border-color:rgba(176,190,197,0.3)}
-.tk-src.alj{color:#ffd54f;border-color:rgba(255,213,79,0.3)}
-.tk-src.gdelt{color:#4dd0e1;border-color:rgba(77,208,225,0.3)}
-.tk-src.tg{color:#ffb74d;border-color:rgba(255,183,77,0.3)}
-.tk-src.other{color:#b0bec5;border-color:rgba(176,190,197,0.2)}
-.tk-head{font-size:11px;line-height:1.35;color:#c8d8d2;margin-top:3px}
-.tk-time{font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:2px}
-
-/* DELTA BADGES */
-.delta-badge{font-family:var(--mono);font-size:8px;letter-spacing:0.05em;padding:1px 4px;margin-left:4px;border-radius:2px;vertical-align:middle}
-.delta-badge.up{color:#81c784;border:1px solid rgba(129,199,132,0.3);background:rgba(129,199,132,0.08)}
-.delta-badge.down{color:#ef5350;border:1px solid rgba(239,83,80,0.3);background:rgba(239,83,80,0.08)}
-.delta-badge.new{color:#4dd0e1;border:1px solid rgba(77,208,225,0.3);background:rgba(77,208,225,0.08);animation:pulse-new 2s ease infinite}
-.delta-list{max-height:160px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(0,229,255,0.2) transparent}
-.delta-row{display:flex;align-items:center;gap:6px;padding:3px 0;font-family:var(--mono);font-size:10px;border-bottom:1px solid rgba(255,255,255,0.04)}
-.delta-row.new{background:rgba(77,208,225,0.04)}
-.delta-label{flex:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.delta-val{color:var(--dim);font-size:9px;white-space:nowrap}
-@keyframes pulse-new{0%,100%{opacity:0.7}50%{opacity:1}}
-
-/* IDEAS SOURCE BADGE */
-.ideas-src{font-family:var(--mono);font-size:8px;letter-spacing:0.08em;padding:2px 6px;border:1px solid;display:inline-block;margin-left:6px}
-.ideas-src.llm{color:#ce93d8;border-color:rgba(206,147,216,0.4);background:rgba(206,147,216,0.08)}
-.ideas-src.static{color:var(--dim);border-color:rgba(255,255,255,0.1);background:rgba(255,255,255,0.03)}
-
-/* RESPONSIVE */
-@media(max-width:1400px){.grid{grid-template-columns:240px 1fr 320px}.metrics-row{grid-template-columns:repeat(3,1fr)}.src-grid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:1100px){.grid{grid-template-columns:1fr}.lower .lp-ticker,.lower .lp-delta,.lower .lp-macro,.lower .lp-ideas{flex:1 1 100%;max-width:none}.metrics-row{grid-template-columns:repeat(2,1fr)}.src-grid{grid-template-columns:repeat(2,1fr)}}
-
 /* CONFLICT LAYER */
-@keyframes pulse-conflict{0%,100%{opacity:0.5;stroke-width:1.5}50%{opacity:0.9;stroke-width:2.5}}
 .conflict-ring{animation:pulse-conflict 2.5s ease-in-out infinite}
 
 /* FLIGHT CORRIDORS */
 .corridor-line{fill:none;opacity:0.6;pointer-events:none}
 @keyframes flicker-ghost{0%,100%{opacity:0.15}30%{opacity:0.45}60%{opacity:0.1}85%{opacity:0.35}}
 .ghost-marker{animation:flicker-ghost 2s ease-in-out infinite}
-@keyframes dash-flow{to{stroke-dashoffset:-20}}
-.corridor-flow{animation:dash-flow 2s linear infinite}
 
-/* SPARKLINES */
-.spark-svg{display:inline-block;width:52px;height:18px;vertical-align:middle;margin-left:4px}
+/* ── CENTER: DELTA SIDEBAR ── */
+.delta-sidebar{width:190px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden}
+.delta-scroll{flex:1;overflow-y:auto;padding:6px 8px;scrollbar-width:thin;scrollbar-color:rgba(45,85,155,0.3) transparent}
+.delta-row{display:flex;align-items:center;gap:5px;padding:3px 0;font-family:var(--mono);font-size:10px;border-bottom:1px solid rgba(45,85,155,0.08)}
+.delta-row:last-child{border-bottom:none}
+.delta-row.new{background:rgba(64,192,224,0.04)}
+.delta-label{flex:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.delta-val{color:var(--dim);font-size:9px;white-space:nowrap}
+.delta-badge{font-family:var(--mono);font-size:8px;padding:1px 3px;border-radius:2px;flex-shrink:0}
+.delta-badge.up{color:#28c870;border:1px solid rgba(40,200,112,0.3);background:rgba(40,200,112,0.07)}
+.delta-badge.down{color:var(--danger);border:1px solid rgba(224,40,69,0.3);background:rgba(224,40,69,0.07)}
+.delta-badge.new{color:#40c0e0;border:1px solid rgba(64,192,224,0.3);background:rgba(64,192,224,0.07);animation:pulse-new 2s ease infinite}
+@keyframes pulse-new{0%,100%{opacity:0.7}50%{opacity:1}}
+
+/* ── RIGHT COL: OSINT STREAM ── */
+.osint-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;border-bottom:1px solid var(--border)}
+.osint-stream{flex:1;overflow-y:auto;padding:6px 8px;scrollbar-width:thin;scrollbar-color:rgba(45,85,155,0.3) transparent}
+.osint-card{padding:7px 9px;margin-bottom:5px;border-left:2px solid rgba(45,85,155,0.25);background:rgba(255,255,255,0.018)}
+.osint-card.urgent{border-left-color:var(--danger)}
+.osint-card:last-child{margin-bottom:0}
+.oc-head{display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap}
+.oc-chan{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.06em;color:var(--accent2);text-transform:uppercase}
+.oc-views{font-family:var(--mono);font-size:9px;color:var(--dim)}
+.oc-age{font-family:var(--mono);font-size:9px;color:var(--dim);margin-left:auto}
+.oc-flag{font-family:var(--mono);font-size:8px;padding:1px 4px;border:1px solid rgba(224,40,69,0.4);color:rgba(255,130,150,0.9);background:rgba(224,40,69,0.08)}
+.oc-text{font-size:12px;line-height:1.4;color:#7a9ab8}
+.osint-expand-hint{font-family:var(--mono);font-size:9px;color:var(--dim);cursor:pointer;padding:3px 7px;border:1px solid var(--border);transition:all 0.2s}
+.osint-expand-hint:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ── RIGHT COL BOTTOM: NEWS + SENSORS ── */
+.news-sensors{flex:0 0 auto;display:flex;flex-direction:column;max-height:200px}
+.news-scroll{flex:1;overflow-y:auto;padding:6px 8px;scrollbar-width:thin;scrollbar-color:rgba(45,85,155,0.3) transparent;border-bottom:1px solid var(--border)}
+.news-item{padding:5px 0;border-bottom:1px solid rgba(45,85,155,0.08);font-size:11px;line-height:1.35;color:#7a9ab8}
+.news-item:last-child{border-bottom:none}
+.ni-src{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:0.06em;padding:1px 4px;border:1px solid rgba(45,85,155,0.3);color:var(--accent2);margin-right:4px}
+.sensors-row{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--border);flex-shrink:0}
+.sensor-item{padding:5px 6px;border-right:1px solid var(--border);text-align:center}
+.sensor-item:last-child{border-right:none}
+.sensor-label{font-family:var(--mono);font-size:7px;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em}
+.sensor-val{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text)}
+
+/* ── SPARKLINES ── */
+.spark-svg{display:inline-block;width:44px;height:16px;vertical-align:middle;margin-left:4px}
 .spark-line{fill:none;stroke-width:1.5;stroke-linecap:round}
-.spark-good{stroke:var(--accent)}
+.spark-good{stroke:var(--green)}
 .spark-bad{stroke:var(--danger)}
 .spark-dot{r:2}
 
-/* FLAT/GLOBE TOGGLE */
-.proj-toggle{position:absolute;top:8px;left:48px;z-index:6;padding:5px 10px;border:1px solid var(--border);background:rgba(0,0,0,0.6);font-family:var(--mono);font-size:9px;cursor:pointer;color:var(--dim);letter-spacing:0.08em;text-transform:uppercase;transition:all 0.2s;backdrop-filter:blur(8px)}
+/* ── GLOBE.GL OVERRIDES ── */
+#globeViz .scene-tooltip{font-family:var(--mono)!important;font-size:10px!important;background:rgba(6,10,18,0.95)!important;border:1px solid rgba(45,85,155,0.4)!important;color:var(--text)!important;padding:4px 8px!important}
+
+/* ── GLOBE VIZ ── */
+#globeViz{width:100%;height:100%;cursor:grab}
+#globeViz:active{cursor:grabbing}
+#globeViz canvas{outline:none}
+#flatMapSvg .land{fill:rgba(30,60,100,0.25);stroke:rgba(60,100,180,0.25);stroke-width:0.5}
+#flatMapSvg .land:hover{fill:rgba(45,85,155,0.18)}
+#flatMapSvg .graticule{fill:none;stroke:rgba(45,85,155,0.07);stroke-width:0.4}
+#flatMapSvg .border{fill:none;stroke:rgba(60,100,180,0.12);stroke-width:0.3}
+@keyframes pulse-conflict{0%,100%{opacity:0.5;stroke-width:1.5}50%{opacity:0.9;stroke-width:2.5}}
+@keyframes dash-flow{to{stroke-dashoffset:-20}}
+.corridor-flow{animation:dash-flow 2s linear infinite}
+.map-legend{position:absolute;bottom:8px;left:10px;display:flex;gap:12px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:0.06em;text-transform:uppercase;z-index:5;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:4px}
+.leg-dot{width:7px;height:7px;border-radius:50%}
+.map-hint{position:absolute;top:7px;right:10px;font-family:var(--mono);font-size:9px;color:var(--dim);z-index:5;opacity:0.5}
+.map-hint-id{position:absolute;top:7px;right:10px}
+.map-controls{position:absolute;top:7px;left:10px;z-index:6;display:flex;flex-direction:column;gap:3px}
+.map-ctrl-btn{width:24px;height:24px;border:1px solid var(--border);background:rgba(0,0,0,0.7);color:var(--dim);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all 0.2s;font-family:var(--mono)}
+.map-ctrl-btn:hover{color:var(--accent);border-color:var(--border-bright)}
+.map-ctrl-btn.off{opacity:0.4}
+.proj-toggle{position:absolute;top:7px;left:40px;z-index:6;padding:3px 8px;border:1px solid var(--border);background:rgba(0,0,0,0.7);font-family:var(--mono);font-size:8px;cursor:pointer;color:var(--dim);letter-spacing:0.08em;text-transform:uppercase;transition:all 0.2s}
 .proj-toggle:hover{border-color:var(--accent);color:var(--accent)}
 .proj-toggle.active{color:var(--bg);background:var(--accent);border-color:var(--accent)}
-/* GLOBE.GL overrides */
-#globeViz .scene-tooltip{font-family:var(--mono)!important;font-size:10px!important;background:rgba(6,10,14,0.9)!important;border:1px solid rgba(100,240,200,0.3)!important;color:var(--text)!important;padding:4px 8px!important;letter-spacing:0.05em}
+.map-popup{position:absolute;z-index:20;width:260px;padding:10px;background:rgba(6,10,18,0.97);border:1px solid rgba(45,85,155,0.35);backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,0.6);pointer-events:auto;display:none}
+.map-popup.show{display:block}
+.map-popup .pp-head{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px}
+.map-popup .pp-text{font-size:11px;line-height:1.4;color:#8aaac8}
+.map-popup .pp-meta{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:5px}
+.map-popup .pp-close{position:absolute;top:5px;right:7px;background:none;border:none;color:var(--dim);font-size:13px;cursor:pointer}
+.news-icon{fill:rgba(32,144,224,0.8);filter:drop-shadow(0 0 3px rgba(32,144,224,0.4));transition:fill .2s}
 
-/* IDEA HORIZON BADGE */
-.idea-horizon{font-family:var(--mono);font-size:8px;letter-spacing:0.08em;text-transform:uppercase;padding:1px 5px;border:1px solid rgba(100,240,200,0.15);color:var(--dim);margin-left:6px}
+/* ── OSINT MODAL ── */
+.osint-modal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.8);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.osint-modal.show{display:flex}
+.osint-modal-box{width:700px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column;background:rgba(6,10,18,0.99);border:1px solid rgba(45,85,155,0.35);box-shadow:0 16px 64px rgba(0,0,0,0.8)}
+.osint-modal-head{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid rgba(45,85,155,0.18);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.12em;color:var(--accent);flex-shrink:0}
+.osint-modal-head button{background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;line-height:1;padding:0 4px;transition:color 0.15s}
+.osint-modal-head button:hover{color:var(--text)}
+.osint-modal-count{font-family:var(--mono);font-size:10px;color:var(--dim);font-weight:400;margin-left:10px}
+.osint-modal-body{overflow-y:auto;flex:1;padding:8px;scrollbar-width:thin;scrollbar-color:rgba(45,85,155,0.25) transparent}
+.osint-modal-body .osint-card{cursor:default}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1200px){.grid{grid-template-columns:300px 1fr 280px}}
+@media(max-width:900px){.grid{grid-template-columns:1fr};.center-lower{flex-direction:column};.delta-sidebar{width:100%;height:140px;border-left:none;border-top:1px solid var(--border)}}
 </style>
 </head>
 <body>
 <div id="boot">
-  <div class="logo-ring"><span class="logo-text">CRUCIX</span></div>
+  <div class="logo-ring"><span class="logo-text">GeoStats v1</span></div>
   <div id="bootLines"></div>
   <div id="bootFinal">TERMINAL ACTIVE</div>
 </div>
@@ -271,24 +248,40 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--s
   <div class="grid">
     <div class="col" id="leftRail"></div>
     <div class="col" id="centerCol">
-      <div class="map-container" id="mapContainer">
-        <div id="globeViz"></div>
-        <svg id="flatMapSvg" style="display:none;width:100%;height:100%;position:absolute;top:0;left:0;cursor:grab"></svg>
-        <div class="map-legend" id="mapLegend"></div>
-        <div class="map-hint" id="mapHint">SCROLL TO ZOOM · DRAG TO PAN</div>
-        <div class="map-controls">
-          <button class="map-ctrl-btn" onclick="mapZoom(1.5)" title="Zoom in">+</button>
-          <button class="map-ctrl-btn" onclick="mapZoom(0.67)" title="Zoom out">&minus;</button>
-          <button class="map-ctrl-btn map-toggle" id="flightToggle" onclick="toggleFlights()" title="Toggle flight routes">&#9992;</button>
+      <div id="signalsPanel"></div>
+      <div class="center-lower">
+        <div class="map-container" id="mapContainer">
+          <div id="globeViz"></div>
+          <svg id="flatMapSvg" style="display:none;width:100%;height:100%;position:absolute;top:0;left:0;cursor:grab"></svg>
+          <div class="map-legend" id="mapLegend"></div>
+          <div class="map-hint" id="mapHint">SCROLL TO ZOOM · DRAG TO PAN</div>
+          <div class="map-controls">
+            <button class="map-ctrl-btn" onclick="mapZoom(1.5)" title="Zoom in">+</button>
+            <button class="map-ctrl-btn" onclick="mapZoom(0.67)" title="Zoom out">&minus;</button>
+            <button class="map-ctrl-btn map-toggle" id="flightToggle" onclick="toggleFlights()" title="Toggle flight routes">&#9992;</button>
+          </div>
+          <button class="proj-toggle" id="projToggle" onclick="toggleMapMode()">GLOBE MODE</button>
+          <div class="map-popup" id="mapPopup"><button class="pp-close" onclick="closePopup()">&times;</button><div class="pp-head"></div><div class="pp-text"></div><div class="pp-meta"></div></div>
         </div>
-        <button class="proj-toggle" id="projToggle" onclick="toggleMapMode()">GLOBE MODE</button>
-        <div class="map-popup" id="mapPopup"><button class="pp-close" onclick="closePopup()">&times;</button><div class="pp-head"></div><div class="pp-text"></div><div class="pp-meta"></div></div>
+        <div class="delta-sidebar" id="deltaPanel"></div>
       </div>
-      <div class="lower" id="lowerGrid"></div>
+      <div class="lower" id="lowerGrid" style="display:none"></div>
     </div>
     <div class="col" id="rightRail"></div>
   </div>
 </div>
+
+<!-- OSINT FULL MODAL -->
+<div id="osintModal" class="osint-modal" onclick="if(event.target===this)closeOSINTModal()">
+  <div class="osint-modal-box">
+    <div class="osint-modal-head">
+      <span>OSINT STREAM — FULL FEED<span class="osint-modal-count" id="osintModalCount"></span></span>
+      <button onclick="closeOSINTModal()" title="Close">&times;</button>
+    </div>
+    <div class="osint-modal-body" id="osintModalBody"></div>
+  </div>
+</div>
+
 <script>
 // === DATA ===
 let D = null;
@@ -309,87 +302,278 @@ const regionPOV = {
 // === TOPBAR ===
 function renderTopbar(){
   const ts = new Date(D.meta.timestamp);
-  const d = ts.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase();
+  const d = ts.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase();
   const t = ts.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});
+  const mkt = D.markets||{};
+  const vixFred = D.fred.find(f=>f.id==='VIXCLS');
+  const vixLive = mkt.vix;
+  const vixVal = vixLive?.value ?? vixFred?.value;
+  const vixChg = vixLive?.changePct;
+  const ff = D.fred.find(f=>f.id==='DFF');
+  const mktItems = [
+    ...(mkt.indexes||[]).slice(0,3).map(q=>({label:q.symbol.replace('^',''),val:'$'+q.price,chg:q.changePct,raw:q.changePct})),
+    ...(mkt.crypto||[]).slice(0,1).map(q=>({label:'BTC',val:'$'+(q.price/1000).toFixed(1)+'K',chg:q.changePct,raw:q.changePct})),
+    {label:'WTI',val:'$'+D.energy.wti,chg:null,raw:null},
+    {label:'VIX',val:vixVal?vixVal.toFixed(1):'--',chg:vixChg,raw:vixChg},
+    {label:'FED',val:ff?ff.value+'%':'--',chg:null,raw:null},
+  ];
+  const mktHtml = mktItems.map(m=>{
+    const clr = m.raw!=null ? (m.raw>=0?'mkt-up':'mkt-dn') : '';
+    const arrow = m.raw!=null ? (m.raw>=0?'▲':'▼') : '';
+    return `<div class="mkt-item"><span class="mkt-label">${m.label}</span><span class="mkt-val ${clr}">${m.val}</span>${m.raw!=null?`<span class="mkt-chg ${clr}">${arrow}${Math.abs(m.raw).toFixed(1)}%</span>`:''}</div>`;
+  }).join('');
   document.getElementById('topbar').innerHTML=`
-    <div class="top-left">
-      <span class="brand">CRUCIX MONITOR</span>
-      <span class="regime-chip"><span class="blink"></span>WARTIME STAGFLATION RISK</span>
+    <div class="top-brand">
+      <span class="brand">GeoStats v1</span>
+      <span class="regime-chip"><span class="blink"></span>RISK-ON</span>
     </div>
-    <div class="top-center">
-      ${['world','americas','europe','middleEast','asiaPacific','africa'].map(r=>
-        `<button class="region-btn ${r==='world'?'active':''}" data-region="${r}" onclick="setRegion('${r}')">${r==='middleEast'?'MIDDLE EAST':r==='asiaPacific'?'ASIA PACIFIC':r.toUpperCase()}</button>`
-      ).join('')}
-    </div>
+    <div class="top-markets">${mktHtml}</div>
     <div class="top-right">
-      <span class="meta-pill">SWEEP <span class="v">${(D.meta.totalDurationMs/1000).toFixed(1)}s</span></span>
       <span class="meta-pill">${d} <span class="v">${t}</span></span>
-      <span class="meta-pill">SOURCES <span class="v">${D.meta.sourcesOk}/${D.meta.sourcesQueried}</span></span>
-      ${D.delta?.summary ? `<span class="meta-pill">DELTA <span class="v">${D.delta.summary.direction==='risk-off'?'&#x25B2; RISK-OFF':D.delta.summary.direction==='risk-on'?'&#x25BC; RISK-ON':'&#x25C6; MIXED'}</span></span>` : ''}
+      <span class="meta-pill">SRC <span class="v">${D.meta.sourcesOk}/${D.meta.sourcesQueried}</span></span>
+      ${D.delta?.summary?.direction ? `<span class="meta-pill">DELTA <span class="v">${D.delta.summary.direction.toUpperCase()}</span></span>` : ''}
       <span class="alert-badge">HIGH ALERT</span>
     </div>`;
 }
 
 // === LEFT RAIL ===
 function renderLeftRail(){
-  const totalAir=D.air.reduce((s,a)=>s+a.total,0);
-  const totalThermal=D.thermal.reduce((s,t)=>s+t.det,0);
-  const totalNight=D.thermal.reduce((s,t)=>s+t.night,0);
-  const newsCount=(D.news||[]).length;
-  const conflictEvents = D.acled?.totalEvents || 0;
-  const conflictFatal = D.acled?.totalFatalities || 0;
-  const layers=[
-    {name:'Air Activity',count:totalAir,dot:'air',sub:`${D.air.length} theaters`},
-    {name:'Thermal Spikes',count:totalThermal.toLocaleString(),dot:'thermal',sub:`${totalNight.toLocaleString()} night det.`},
-    {name:'SDR Coverage',count:D.sdr.total,dot:'sdr',sub:`${D.sdr.online} online`},
-    {name:'Maritime Watch',count:D.chokepoints.length,dot:'maritime',sub:'chokepoints'},
-    {name:'Nuclear Sites',count:D.nuke.length,dot:'nuke',sub:'monitors'},
-    {name:'Conflict Events',count:conflictEvents,dot:'thermal',sub:`${conflictFatal.toLocaleString()} fatalities`},
-    {name:'Health Watch',count:D.who.length,dot:'health',sub:'WHO alerts'},
-    {name:'World News',count:newsCount,dot:'news',sub:'RSS geolocated'},
-    {name:'OSINT Feed',count:D.tg.posts,dot:'incident',sub:`${D.tg.urgent.length} urgent`},
-    {name:'Satellites',count:D.space?.militarySats||0,dot:'space',sub:`${D.space?.totalNewObjects||0} new (30d)`}
-  ];
-  const allNormal=D.nuke.every(s=>!s.anom);
-  const nukeHtml=D.nuke.map(s=>`<div class="site-row"><span>${s.site}</span><span class="site-val">${s.n>0?(s.cpm?.toFixed(1)||'--')+' CPM':'No data'}</span></div>`).join('');
+  const hasIdeas = D.ideas && D.ideas.length > 0;
+  const confClass = c => c&&c.toLowerCase().includes('high')?'conf-high':c&&c.toLowerCase().includes('med')?'conf-med':'conf-low';
+
+  const ideasHtml = hasIdeas
+    ? D.ideas.map(idea=>`
+      <div class="idea-card">
+        <div class="idea-card-top">
+          <span class="idea-type ${(idea.type||'').toLowerCase()}">${(idea.type||'').toUpperCase()}</span>
+          ${idea.ticker?`<span class="idea-ticker-badge">${idea.ticker}</span>`:''}
+          ${idea.horizon?`<span class="idea-horiz">${idea.horizon}</span>`:''}
+          <span class="idea-conf ${confClass(idea.confidence)}">${idea.confidence||''}</span>
+        </div>
+        <div class="idea-title">${idea.title}</div>
+        <div class="idea-body">${idea.text||idea.rationale||''}</div>
+        ${idea.risk?`<div class="idea-risk-line">↯ ${idea.risk}</div>`:''}
+      </div>`).join('')
+    : `<div class="ideas-empty">
+        <div style="font-size:28px;opacity:0.2;margin-bottom:10px">⚡</div>
+        <div>${D.ideasSource==='disabled'?'LLM NOT CONFIGURED':D.ideasSource==='llm-failed'?'LLM UNAVAILABLE':'GENERATING IDEAS...'}</div>
+        <div style="font-size:9px;margin-top:6px;opacity:0.5">${D.ideasSource==='disabled'?'Set LLM_PROVIDER in .env to enable AI ideas':''}</div>
+      </div>`;
+
   const vix=D.fred.find(f=>f.id==='VIXCLS');
   const hy=D.fred.find(f=>f.id==='BAMLH0A0HYM2');
   const usd=D.fred.find(f=>f.id==='DTWEXBGS');
+  const ff=D.fred.find(f=>f.id==='DFF');
+  const ue=D.bls.find(b=>b.id==='LNS14000000');
+  const claims=D.fred.find(f=>f.id==='ICSA');
+  const debt = (parseFloat(D.treasury.totalDebt)/1e12).toFixed(2);
+  const vixColor = vix?.value>25?'var(--danger)':vix?.value>18?'var(--warn)':'var(--green)';
+
+  const spread=D.fred.find(f=>f.id==='T10Y2Y');
   const m2=D.fred.find(f=>f.id==='M2SL');
   const mort=D.fred.find(f=>f.id==='MORTGAGE30US');
-  const claims=D.fred.find(f=>f.id==='ICSA');
+  const cpi=D.bls.find(b=>b.id==='CUUR0000SA0');
+  const gscpi=D.gscpi;
+
+  const riskItems = [
+    {l:'VIX',v:vix?.value?.toFixed(1)||'--',c:vixColor,s:'fear index'},
+    {l:'HY Spread',v:hy?.value||'--',c:'var(--text)',s:'credit stress'},
+    {l:'10Y-2Y',v:spread?.value?.toFixed(2)||'--',c:spread?.value<0?'var(--danger)':'var(--text)',s:'yield curve'},
+    {l:'Fed Funds',v:ff?ff.value+'%':'--',c:'var(--accent2)',s:'policy rate'},
+    {l:'USD Index',v:usd?.value?.toFixed(1)||'--',c:'var(--text)',s:'DXY'},
+    {l:'30Y Mort.',v:mort?mort.value+'%':'--',c:'var(--text)',s:'mortgage rate'},
+    {l:'CPI MoM',v:cpi?`+${cpi.momChangePct?.toFixed(2)}%`:'--',c:'var(--text)',s:'inflation'},
+    {l:'GSCPI',v:gscpi?gscpi.value.toFixed(2):'--',c:'var(--text)',s:gscpi?.interpretation||'supply chain'},
+    {l:'Unemploy.',v:ue?ue.value+'%':'--',c:'var(--text)',s:'U-3 rate'},
+    {l:'Jobless',v:claims?.value?.toLocaleString()||'--',c:'var(--text)',s:'wkly claims'},
+    {l:'M2 Supply',v:m2?'$'+(m2.value/1000).toFixed(1)+'T':'--',c:'var(--text)',s:'money supply'},
+    {l:'Nat. Debt',v:'$'+debt+'T',c:'var(--warn)',s:'US treasury'},
+  ];
+
+  const allNormal=D.nuke.every(s=>!s.anom);
+  const nukeHtml=D.nuke.slice(0,6).map(s=>`
+    <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(45,85,155,0.08);font-size:10px">
+      <span style="color:var(--dim)">${s.site.length>18?s.site.substring(0,17)+'…':s.site}</span>
+      <span style="font-family:var(--mono);color:${s.anom?'var(--danger)':'var(--green)'}">${s.n>0?(s.cpm?.toFixed(1)||'--')+' CPM':'No data'}</span>
+    </div>`).join('');
+
+  const spaceHtml = D.space ? `
+    <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(45,85,155,0.08);font-size:10px"><span style="color:var(--dim)">New Objects (30d)</span><span style="font-family:var(--mono);color:var(--accent2)">${D.space.totalNewObjects||0}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(45,85,155,0.08);font-size:10px"><span style="color:var(--dim)">Military Sats</span><span style="font-family:var(--mono)">${D.space.militarySats||0}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(45,85,155,0.08);font-size:10px"><span style="color:var(--dim)">Starlink</span><span style="font-family:var(--mono)">${D.space.constellations?.starlink||0}</span></div>
+    ${D.space.iss?`<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:10px"><span style="color:var(--dim)">ISS Alt.</span><span style="font-family:var(--mono);color:var(--green)">${((D.space.iss.apogee+D.space.iss.perigee)/2).toFixed(0)} km</span></div>`:''}
+  ` : '<div style="font-family:var(--mono);font-size:10px;color:var(--dim)">No space data</div>';
 
   document.getElementById('leftRail').innerHTML=`
-    <div class="g-panel">
-      <div class="sec-head"><h3>Sensor Grid</h3><span class="badge">LIVE</span></div>
-      ${layers.map(l=>`<div class="layer-item"><div class="layer-left"><div class="ldot ${l.dot}"></div><div><div class="layer-name">${l.name}</div><div class="layer-sub">${l.sub}</div></div></div><div class="layer-count">${l.count}</div></div>`).join('')}
+    <div class="ideas-panel-wrap">
+      <div class="ideas-panel-head">
+        <h2>AI Intelligence Ideas</h2>
+        ${D.ideasSource==='llm'?'<span class="ideas-src-badge llm">AI ENHANCED</span>':D.ideasSource==='disabled'?'<span class="ideas-src-badge static">LLM OFF</span>':'<span class="ideas-src-badge static">PENDING</span>'}
+      </div>
+      <div class="ideas-scroll">${ideasHtml}</div>
+      <div class="disclosure">FOR INFORMATIONAL PURPOSES ONLY. Not financial advice. Derived from public OSINT data. Consult a licensed advisor before investing.</div>
     </div>
-    <div class="g-panel">
-      <div class="sec-head"><h3>Nuclear Watch</h3><span class="badge">RADIATION</span></div>
-      <div class="nuke-ok">${allNormal?'&#9679; ALL SITES NORMAL':'&#9888; ANOMALY DETECTED'}</div>
-      ${nukeHtml}
+    <div class="risk-panel">
+      <div class="risk-panel-head"><h3>Risk &amp; Macro</h3></div>
+      <div class="risk-grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
+        ${riskItems.map(r=>`<div class="risk-item" style="border-right:1px solid var(--border);border-bottom:1px solid var(--border)"><div class="risk-label">${r.l}</div><div class="risk-val" style="color:${r.c};font-size:13px">${r.v}</div><div class="risk-sub">${r.s}</div></div>`).join('')}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border)">
+        <div style="padding:5px 8px;border-right:1px solid var(--border)">
+          <div style="font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px">Nuclear &nbsp;<span style="color:${allNormal?'var(--green)':'var(--danger)'}">${allNormal?'● OK':'⚠ ANOM'}</span></div>
+          ${D.nuke.slice(0,6).map(s=>`<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9px;border-bottom:1px solid rgba(45,85,155,0.07)"><span style="color:var(--dim)">${s.site.substring(0,14)}</span><span style="font-family:var(--mono);color:${s.anom?'var(--danger)':'var(--green)'}">${s.n>0?(s.cpm?.toFixed(1)||'--'):'—'}</span></div>`).join('')}
+        </div>
+        <div style="padding:5px 8px">
+          <div style="font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px">Space &nbsp;<span style="color:var(--accent2)">CELESTRAK</span></div>
+          ${D.space?`
+            <div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9px;border-bottom:1px solid rgba(45,85,155,0.07)"><span style="color:var(--dim)">New Objects</span><span style="font-family:var(--mono);color:var(--accent2)">${D.space.totalNewObjects||0}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9px;border-bottom:1px solid rgba(45,85,155,0.07)"><span style="color:var(--dim)">Mil. Sats</span><span style="font-family:var(--mono)">${D.space.militarySats||0}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9px;border-bottom:1px solid rgba(45,85,155,0.07)"><span style="color:var(--dim)">Starlink</span><span style="font-family:var(--mono)">${D.space.constellations?.starlink||0}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9px;border-bottom:1px solid rgba(45,85,155,0.07)"><span style="color:var(--dim)">OneWeb</span><span style="font-family:var(--mono)">${D.space.constellations?.oneweb||0}</span></div>
+            ${D.space.iss?`<div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9px"><span style="color:var(--dim)">ISS Alt.</span><span style="font-family:var(--mono);color:var(--green)">${((D.space.iss.apogee+D.space.iss.perigee)/2).toFixed(0)} km</span></div>`:''}
+          `:'<div style="font-size:9px;color:var(--dim)">No data</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+// === CENTER ===
+function renderCenter(){
+  const signals = D.tSignals.slice(0,6);
+  const sigHtml = signals.map((s,i)=>`
+    <div class="signal-item">
+      <span class="signal-num">0${i+1}</span>
+      <span class="signal-text">${s}</span>
+    </div>`).join('');
+
+  const mkt = D.markets||{};
+  const mktCard = q => {
+    if(!q||q.error) return '';
+    const up = q.changePct>=0;
+    const clr = up?'var(--green)':'var(--danger)';
+    const arrow = up?'▲':'▼';
+    const priceStr = (q.symbol&&(q.symbol.includes('BTC')||q.symbol.includes('ETH'))) ? '$'+q.price.toLocaleString() : '$'+q.price;
+    return `<div style="padding:5px 8px;border:1px solid var(--border);background:rgba(255,255,255,0.02)">
+      <div style="font-family:var(--mono);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em">${q.name||q.symbol}</div>
+      <div style="font-family:var(--mono);font-size:15px;font-weight:700;color:${clr};margin-top:2px;line-height:1">${priceStr}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:${clr};margin-top:2px">${arrow} ${up?'+':''}${q.changePct}%</div>
+    </div>`;
+  };
+  const indexCards=(mkt.indexes||[]).map(mktCard).join('');
+  const cryptoCards=(mkt.crypto||[]).slice(0,2).map(mktCard).join('');
+  const hasMarkets=indexCards||cryptoCards;
+
+  // Energy + macro mini-cards
+  const ff2=D.fred.find(f=>f.id==='DFF');
+  const gscpi2=D.gscpi;
+  const cpi2=D.bls.find(b=>b.id==='CUUR0000SA0');
+  const ue2=D.bls.find(b=>b.id==='LNS14000000');
+  const wtiH=D.energy.wtiRecent||[];
+  const wtiMax=Math.max(...wtiH), wtiMin=Math.min(...wtiH);
+  const sparkBarHtml=wtiH.map(v=>{
+    const pct=wtiMax===wtiMin?50:Math.max(8,((v-wtiMin)/(wtiMax-wtiMin))*100);
+    return `<div style="flex:1;background:linear-gradient(to top,rgba(32,144,224,0.25),rgba(232,160,32,0.5));border-radius:1px 1px 0 0;height:${pct}%"></div>`;
+  }).join('');
+  const energyMacro=[
+    {l:'WTI Crude',v:'$'+D.energy.wti,s:'$/bbl',p:70},
+    {l:'Brent',v:'$'+D.energy.brent,s:'$/bbl',p:75},
+    {l:'Nat Gas',v:'$'+(D.energy.natgas||'--'),s:'$/MMBtu',p:30},
+    {l:'VIX',v:D.markets?.vix?.value?.toFixed(1)||D.fred.find(f=>f.id==='VIXCLS')?.value?.toFixed(1)||'--',s:'fear index',p:40},
+    {l:'Fed Funds',v:ff2?ff2.value+'%':'--',s:'policy rate',p:36},
+    {l:'GSCPI',v:gscpi2?gscpi2.value.toFixed(2):'--',s:gscpi2?.interpretation||'supply chain',p:50},
+    {l:'CPI MoM',v:cpi2?`+${cpi2.momChangePct?.toFixed(2)}%`:'--',s:cpi2?.date||'',p:37},
+    {l:'Unemploy.',v:ue2?ue2.value+'%':'--',s:`${ue2?.momChange>0?'+':''}${ue2?.momChange||0} vs prior`,p:44},
+  ];
+  const energyCards=energyMacro.map(m=>`
+    <div style="padding:5px 8px;border:1px solid var(--border);background:rgba(255,255,255,0.02)">
+      <div style="font-family:var(--mono);font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:0.05em">${m.l}</div>
+      <div style="font-family:var(--mono);font-size:15px;font-weight:700;margin-top:2px;line-height:1">${m.v}</div>
+      <div style="font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:2px">${m.s}</div>
+      <div style="height:2px;margin-top:5px;background:rgba(255,255,255,0.05);border-radius:1px;overflow:hidden"><div style="width:${m.p}%;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:1px"></div></div>
+    </div>`).join('');
+
+  document.getElementById('signalsPanel').innerHTML=`
+    <div class="signals-panel">
+      <div style="padding:8px 12px 0;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;margin-bottom:0">
+        <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)">Cross-Source Intelligence Signals</span>
+        <span class="badge">WORLDVIEW</span>
+      </div>
+      <div class="signals-inner">${sigHtml||'<div style="color:var(--dim);font-family:var(--mono);font-size:10px;padding:8px 0">No signals available</div>'}</div>
     </div>
-    <div class="g-panel">
-      <div class="sec-head"><h3>Risk Gauges</h3><span class="badge">STRESS</span></div>
-      <div class="econ-row"><span class="elabel">VIX (Fear)</span><span class="eval" style="color:${vix?.value>20?'var(--warn)':'var(--accent)'}">${vix?.value||'--'}</span></div>
-      <div class="econ-row"><span class="elabel">HY Spread</span><span class="eval">${hy?.value||'--'}</span></div>
-      <div class="econ-row"><span class="elabel">USD Index</span><span class="eval">${usd?.value?.toFixed(1)||'--'}</span></div>
-      <div class="econ-row"><span class="elabel">Jobless Claims</span><span class="eval">${claims?.value?.toLocaleString()||'--'}</span></div>
-      <div class="econ-row"><span class="elabel">30Y Mortgage</span><span class="eval">${mort?.value||'--'}%</span></div>
-      <div class="econ-row"><span class="elabel">M2 Supply</span><span class="eval">$${(m2?.value/1000)?.toFixed(1)||'--'}T</span></div>
-      <div class="econ-row"><span class="elabel">Nat. Debt</span><span class="eval">$${(parseFloat(D.treasury.totalDebt)/1e12).toFixed(2)}T</span></div>
+    ${hasMarkets?`<div style="border-bottom:1px solid var(--border);flex-shrink:0">
+      <div style="padding:6px 12px 4px;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)">Indexes &amp; Crypto</span>
+        <span class="badge" style="color:var(--green)">${mkt.timestamp?'LIVE':'DELAYED'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:5px;padding:0 12px 8px">${indexCards}${cryptoCards}</div>
+    </div>`:''}
+    <div style="border-bottom:1px solid var(--border);flex-shrink:0">
+      <div style="padding:6px 12px 4px;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)">Energy &amp; Macro</span>
+        ${wtiH.length?`<div style="display:flex;align-items:flex-end;gap:1px;height:18px;padding-right:4px">${sparkBarHtml}</div>`:''}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:5px;padding:0 12px 8px">${energyCards}</div>
+    </div>`;
+
+  // Delta panel + sensor layer grid
+  const delta = D.delta||{};
+  const ds = delta.summary||{};
+  const hasDelta = ds.totalChanges>0;
+  const escalated=(delta.signals?.escalated||[]).slice(0,8);
+  const deescalated=(delta.signals?.deescalated||[]).slice(0,4);
+  const newSigs=(delta.signals?.new||[]).slice(0,4);
+  const rows=[];
+  for(const s of newSigs) rows.push(`<div class="delta-row new"><span class="delta-badge new">NEW</span><span class="delta-label">${s.reason||s.label||s.key}</span></div>`);
+  for(const s of escalated){
+    const val=s.pctChange!==undefined?`${s.pctChange>0?'+':''}${s.pctChange}%`:`${s.change>0?'+':''}${s.change}`;
+    rows.push(`<div class="delta-row"><span class="delta-badge up">▲</span><span class="delta-label">${s.label}</span><span class="delta-val">${val}</span></div>`);
+  }
+  for(const s of deescalated){
+    const val=s.pctChange!==undefined?`${s.pctChange}%`:`${s.change}`;
+    rows.push(`<div class="delta-row"><span class="delta-badge down">▼</span><span class="delta-label">${s.label||s.key}</span><span class="delta-val">${val}</span></div>`);
+  }
+  const noChange='<div style="padding:10px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:9px">No changes</div>';
+
+  // Sensor layer grid for delta sidebar
+  const totalAirC=D.air.reduce((s,a)=>s+a.total,0);
+  const totalThermalC=D.thermal.reduce((s,t)=>s+t.det,0);
+  const newsCountC=(D.news||[]).length;
+  const layerDots={air:'#20d880',thermal:'var(--danger)',sdr:'var(--accent2)',maritime:'#b388ff',nuke:'#ffe082',health:'#69f0ae',news:'#81d4fa',incident:'var(--warn)',space:'#e0b0ff'};
+  const layers=[
+    {name:'Air Activity',count:totalAirC,dot:'air',sub:`${D.air.length} theaters`},
+    {name:'Thermal',count:totalThermalC.toLocaleString(),dot:'thermal',sub:`${D.thermal.reduce((s,t)=>s+t.night,0).toLocaleString()} night`},
+    {name:'SDR',count:D.sdr.total,dot:'sdr',sub:`${D.sdr.online} online`},
+    {name:'Maritime',count:D.chokepoints.length,dot:'maritime',sub:'chokepoints'},
+    {name:'Nuclear',count:D.nuke.length,dot:'nuke',sub:'sites'},
+    {name:'Conflict',count:D.acled?.totalEvents||0,dot:'thermal',sub:`${D.acled?.totalFatalities||0} fatal.`},
+    {name:'Health',count:D.who.length,dot:'health',sub:'WHO alerts'},
+    {name:'News',count:newsCountC,dot:'news',sub:'geolocated'},
+    {name:'OSINT',count:D.tg.posts,dot:'incident',sub:`${D.tg.urgent.length} urgent`},
+    {name:'Satellites',count:D.space?.militarySats||0,dot:'space',sub:`${D.space?.totalNewObjects||0} new`},
+  ];
+  const layerHtml=layers.map(l=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(45,85,155,0.08)">
+      <div style="display:flex;align-items:center;gap:5px">
+        <div style="width:7px;height:7px;border-radius:50%;background:${layerDots[l.dot]||'var(--dim)'};flex-shrink:0"></div>
+        <div>
+          <div style="font-size:10px;font-weight:500;line-height:1.2">${l.name}</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--dim)">${l.sub}</div>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent2)">${l.count}</div>
+    </div>`).join('');
+
+  document.getElementById('deltaPanel').innerHTML=`
+    <div style="padding:7px 8px 0;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:5px">
+      <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--dim)">Sweep Delta</span>
+      <span class="badge" style="${ds.direction==='risk-off'?'color:var(--green)':ds.direction==='risk-on'?'color:var(--danger)':''}">${ds.direction?ds.direction.toUpperCase():'BASELINE'}</span>
     </div>
-    <div class="g-panel">
-      <div class="sec-head"><h3>Space Watch</h3><span class="badge">CELESTRAK</span></div>
-      ${D.space ? `
-        <div class="econ-row"><span class="elabel">New Objects (30d)</span><span class="eval" style="color:var(--accent2)">${D.space.totalNewObjects||0}</span></div>
-        <div class="econ-row"><span class="elabel">Military Sats</span><span class="eval">${D.space.militarySats||0}</span></div>
-        <div class="econ-row"><span class="elabel">Starlink</span><span class="eval">${D.space.constellations?.starlink||0}</span></div>
-        <div class="econ-row"><span class="elabel">OneWeb</span><span class="eval">${D.space.constellations?.oneweb||0}</span></div>
-        ${D.space.iss ? `<div class="econ-row"><span class="elabel">ISS</span><span class="eval" style="color:var(--accent)">ALT ${((D.space.iss.apogee+D.space.iss.perigee)/2).toFixed(0)} km</span></div>` : ''}
-        ${Object.entries(D.space.militaryByCountry||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,n])=>`<div class="econ-row"><span class="elabel" style="padding-left:8px">${c}</span><span class="eval" style="font-size:10px">${n} mil sats</span></div>`).join('')}
-        ${(D.space.signals||[]).length ? `<div style="margin-top:6px;padding:6px 8px;border:1px solid rgba(68,204,255,0.2);background:rgba(68,204,255,0.04);font-family:var(--mono);font-size:9px;color:var(--accent2);line-height:1.5">${D.space.signals.slice(0,2).join('<br>')}</div>` : ''}
-      ` : '<div style="font-family:var(--mono);font-size:10px;color:var(--dim)">NO SPACE DATA</div>'}
+    <div class="delta-scroll">
+      ${hasDelta?rows.join(''):noChange}
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(45,85,155,0.12)">
+        <div style="font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--dim);margin-bottom:5px">Sensor Grid</div>
+        ${layerHtml}
+      </div>
     </div>`;
 }
 
@@ -887,211 +1071,116 @@ function mkSparkSvg(values, isGood){
 
 // === LOWER GRID ===
 function renderLower(){
-  const spread=D.fred.find(f=>f.id==='T10Y2Y');
-  const ff=D.fred.find(f=>f.id==='DFF');
-  const ue=D.bls.find(b=>b.id==='LNS14000000');
-  const cpi=D.bls.find(b=>b.id==='CUUR0000SA0');
-  const payrolls=D.bls.find(b=>b.id==='CES0000000001');
-  const gscpi=D.gscpi;
-  const mkt=D.markets||{};
-
-  const wtiH = D.energy.wtiRecent||[];
-  const wtiMax=Math.max(...wtiH),wtiMin=Math.min(...wtiH);
-  const sparkHtml=wtiH.map(v=>{
-    const pct=wtiMax===wtiMin?50:((v-wtiMin)/(wtiMax-wtiMin))*100;
-    return `<div class="spark-bar" style="height:${Math.max(pct,8)}%"></div>`;
-  }).join('');
-
-  // Helper: format market quote card
-  const mktCard = (q) => {
-    if(!q||q.error) return '';
-    const clr = q.changePct>=0?'var(--accent)':'var(--warn)';
-    const arrow = q.changePct>=0?'&#9650;':'&#9660;';
-    return `<div class="mc"><div class="ml">${q.name||q.symbol}</div><span class="mv" style="color:${clr}">${q.symbol.includes('BTC')||q.symbol.includes('ETH')?'$'+q.price.toLocaleString():'$'+q.price}</span><span class="ms" style="color:${clr}">${arrow} ${q.changePct>=0?'+':''}${q.changePct}%</span></div>`;
-  };
-
-  // VIX from Yahoo Finance live data (fallback to FRED)
-  const vixLive = mkt.vix;
-  const vixFred = D.fred.find(f=>f.id==='VIXCLS');
-  const vixVal = vixLive?.value || vixFred?.value;
-  const vixChg = vixLive?.changePct != null ? `${vixLive.changePct>=0?'+':''}${vixLive.changePct}%` : '';
-
-  const metrics=[
-    {l:'WTI Crude',v:`$${D.energy.wti}`,s:'$/bbl',p:70},
-    {l:'Brent',v:`$${D.energy.brent}`,s:'$/bbl',p:75},
-    {l:'Nat Gas',v:`$${D.energy.natgas||'--'}`,s:'$/MMBtu',p:30},
-    {l:'VIX',v:vixVal?vixVal.toFixed(1):'--',s:vixChg||'volatility index',p:vixVal?Math.min(vixVal*2.5,100):30},
-    {l:'Fed Funds',v:ff?`${ff.value}%`:'--',s:ff?.date||'',p:36},
-    {l:'GSCPI',v:gscpi?gscpi.value.toFixed(2):'--',s:gscpi?.interpretation||'',p:49},
-    {l:'CPI MoM',v:cpi?`+${cpi.momChangePct?.toFixed(2)}%`:'--',s:cpi?.date||'',p:37},
-    {l:'Unemployment',v:ue?`${ue.value}%`:'--',s:ue?`${ue.momChange>0?'+':''}${ue.momChange} vs prior`:'',p:44},
-  ];
-
-  // Attach sparklines from FRED recent data
-  const fredSpark = (id, up) => {
-    const f = D.fred.find(f=>f.id===id);
-    return f?.recent?.length > 1 ? {spark: f.recent, sparkUp: up} : {};
-  };
-  metrics[0] = {...metrics[0], spark: D.energy.wtiRecent, sparkUp: false};
-
-  // Build live market cards from Yahoo Finance
-  const indexCards = (mkt.indexes||[]).map(mktCard).join('');
-  const cryptoCards = (mkt.crypto||[]).map(mktCard).join('');
-  const rateCards = (mkt.rates||[]).map(mktCard).join('');
-  const hasMarkets = indexCards || cryptoCards;
-
-  const srcHtml=D.health.map(s=>`<div class="src-item"><div class="sd ${s.err?'err':'ok'}"></div><span>${s.n}</span></div>`).join('');
-
-  // NEWS TICKER — merges RSS + GDELT + Telegram into flowing cards (moved from right rail)
-  const feed = (D.newsFeed || []).slice(0, 40);
-  const srcClass = s => {
-    if (!s) return 'other';
-    const sl = s.toLowerCase();
-    if (sl.includes('bbc')) return 'bbc';
-    if (sl.includes('nyt') || sl.includes('times')) return 'nyt';
-    if (sl.includes('jazeera') || sl.includes('alj')) return 'alj';
-    if (sl.includes('gdelt')) return 'gdelt';
-    if (sl.includes('telegram')) return 'tg';
-    return 'other';
-  };
-  const tickerCards = feed.map(n => {
-    const sc = srcClass(n.source);
-    const age = n.timestamp ? getAge(n.timestamp) : '';
-    const urlAttr = n.url ? ` data-url="${String(n.url).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"` : '';
-    return `<div class="tk-card ${n.urgent?'urgent':''} ${n.url?'clickable':''}"${urlAttr}><span class="tk-src ${sc}">${(n.source||'NEWS').substring(0,12)}</span><span class="tk-time">${age}</span><div class="tk-head">${cleanText(n.headline||'')}</div>${n.url?'<span class="tk-link">&#8599;</span>':''}</div>`;
-  }).join('');
-  const tickerDuration = Math.max(20, feed.length * 2.5);
-
-  // Leverageable Ideas (LLM-only feature)
-  const hasIdeas = D.ideas && D.ideas.length > 0;
-  const ideasHtml = hasIdeas ? (D.ideas||[]).map(idea=>`
-    <div class="idea-card">
-      <span class="idea-type ${(idea.type||'').toLowerCase()}">${(idea.type||'').toUpperCase()}</span>
-      ${idea.ticker ? `<span class="idea-horizon">${idea.ticker}</span>` : ''}
-      ${idea.horizon ? `<span class="idea-horizon">${idea.horizon}</span>` : ''}
-      <span class="idea-conf">${idea.confidence} confidence</span>
-      <div class="idea-title">${idea.title}</div>
-      <div class="idea-text">${idea.text||idea.rationale||''}</div>
-      ${idea.risk ? `<div class="idea-text" style="color:var(--warn);margin-top:3px">Risk: ${idea.risk}</div>` : ''}
-    </div>`).join('') : `<div style="padding:20px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:11px">
-      <div style="font-size:24px;margin-bottom:8px;opacity:0.3">&#9888;</div>
-      <div>LLM NOT CONFIGURED</div>
-      <div style="font-size:9px;margin-top:6px;opacity:0.6">Set LLM_PROVIDER + credentials in .env to enable AI-powered trade ideas</div>
-    </div>`;
-
-  // DELTA PANEL — what changed since last sweep
-  const delta = D.delta || {};
-  const ds = delta.summary || {};
-  const hasDelta = ds.totalChanges > 0;
-  const dirEmoji = {'risk-off':'&#9650;','risk-on':'&#9660;','mixed':'&#9670;'}[ds.direction]||'&#9670;';
-  const dirClass = {'risk-off':'up','risk-on':'down','mixed':''}[ds.direction]||'';
-  const escalated = (delta.signals?.escalated || []).slice(0,6);
-  const deescalated = (delta.signals?.deescalated || []).slice(0,4);
-  const newSigs = (delta.signals?.new || []).slice(0,4);
-  const deltaRows = [];
-  for(const s of newSigs){
-    deltaRows.push(`<div class="delta-row new"><span class="delta-badge new">NEW</span><span class="delta-label">${s.reason||s.label||s.key}</span></div>`);
-  }
-  for(const s of escalated){
-    const sev = s.severity==='critical'?'style="color:var(--warn);font-weight:600"':s.severity==='high'?'style="color:#ffab40"':'';
-    const val = s.pctChange!==undefined?`${s.pctChange>0?'+':''}${s.pctChange}%`:`${s.change>0?'+':''}${s.change}`;
-    deltaRows.push(`<div class="delta-row"><span class="delta-badge up">&#9650;</span><span class="delta-label" ${sev}>${s.label}</span><span class="delta-val">${s.from}→${s.to} (${val})</span></div>`);
-  }
-  for(const s of deescalated){
-    const val = s.pctChange!==undefined?`${s.pctChange}%`:`${s.change}`;
-    deltaRows.push(`<div class="delta-row"><span class="delta-badge down">&#9660;</span><span class="delta-label">${s.label||s.key}</span><span class="delta-val">${s.from}→${s.to} (${val})</span></div>`);
-  }
-  const deltaHtml = hasDelta ? deltaRows.join('') : '<div style="padding:12px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:10px">No changes since last sweep</div>';
-
-  document.getElementById('lowerGrid').innerHTML=`
-    <div class="g-panel lp-ticker" style="display:flex;flex-direction:column">
-      <div class="sec-head"><h3>Live News Ticker</h3><span class="badge">${feed.length} ITEMS</span></div>
-      <div class="ticker-wrap" style="--ticker-duration:${tickerDuration}s">
-        <div class="ticker-track">${tickerCards}${tickerCards}</div>
-      </div>
-    </div>
-    <div class="g-panel lp-delta">
-      <div class="sec-head"><h3>Sweep Delta</h3><span class="badge ${dirClass}">${dirEmoji} ${ds.direction?ds.direction.toUpperCase():'BASELINE'}</span></div>
-      ${hasDelta?`<div style="display:flex;gap:12px;margin-bottom:6px;font-family:var(--mono);font-size:10px">
-        <span style="color:var(--dim)">Changes: <span style="color:var(--accent)">${ds.totalChanges}</span></span>
-        <span style="color:var(--dim)">Critical: <span style="color:${ds.criticalChanges>0?'var(--warn)':'var(--dim)'}">${ds.criticalChanges||0}</span></span>
-        ${ds.signalBreakdown?`<span style="color:var(--dim)">New: <span style="color:#4dd0e1">${ds.signalBreakdown.new}</span> &#8593;${ds.signalBreakdown.escalated} &#8595;${ds.signalBreakdown.deescalated}</span>`:''}
-      </div>`:''}
-      <div class="delta-list">${deltaHtml}</div>
-    </div>
-    <div class="g-panel lp-macro">
-      <div class="sec-head"><h3>Macro + Markets</h3><span class="badge">${mkt.timestamp?'LIVE':'DELAYED'}</span></div>
-      ${hasMarkets?`<div style="margin-bottom:8px">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:4px;letter-spacing:1px">INDEXES</div>
-        <div class="metrics-row">${indexCards}</div>
-      </div>
-      <div style="margin-bottom:8px">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:4px;letter-spacing:1px">CRYPTO</div>
-        <div class="metrics-row">${cryptoCards}</div>
-      </div>`:''}
-      <div style="margin-bottom:8px">
-        <div style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-bottom:4px;letter-spacing:1px">ENERGY + MACRO</div>
-        <div class="metrics-row">${metrics.map(m=>{
-          const sparkSvg = m.spark ? mkSparkSvg(m.spark, m.sparkUp) : '';
-          return `<div class="mc"><div class="ml">${m.l}</div><span class="mv">${m.v}${sparkSvg}</span><span class="ms">${m.s}</span><div class="mbar"><span style="width:${m.p}%"></span></div></div>`;
-        }).join('')}</div>
-      </div>
-      <div style="margin-top:6px">
-        <div style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-bottom:4px">WTI 5-DAY</div>
-        <div class="spark">${sparkHtml}</div>
-      </div>
-    </div>
-    <div class="g-panel lp-ideas">
-      <div class="sec-head"><h3>Leverageable Ideas</h3>${D.ideasSource==='llm'?'<span class="ideas-src llm">AI ENHANCED</span>':D.ideasSource==='disabled'?'<span class="ideas-src static">LLM OFF</span>':'<span class="ideas-src static">PENDING</span>'}</div>
-      ${ideasHtml}
-      <div class="disclosure">FOR INFORMATIONAL PURPOSES ONLY. This is not financial advice, a recommendation to buy or sell any security, or a solicitation of any kind. All signal-based observations are derived from publicly available OSINT data and should not be relied upon for investment decisions. Consult a licensed financial advisor before making any investment. Past performance does not guarantee future results.</div>
-    </div>`;
+  // Lower grid removed — content redistributed to new layout
+  const el = document.getElementById('lowerGrid');
+  if(el) el.style.display='none';
 }
 
 // === RIGHT RAIL ===
 function renderRight(){
-  // CROSS-SOURCE SIGNALS — moved from lower grid to right rail
-  const signals=D.tSignals.slice(0,6).map((s,i)=>`<div class="signal-row"><strong>Signal ${i+1}</strong><p>${s}</p></div>`).join('');
-
-  // OSINT TICKER — Telegram + WHO as flowing cards
+  if(!D) return;
   const allPosts=[...D.tg.urgent,...D.tg.topPosts].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
-  const whoItems=D.who.slice(0,4).map(w=>({channel:'WHO ALERT',text:w.title,date:w.date,isWho:true}));
-  const osintItems=[...allPosts.slice(0,15),...whoItems];
+  const whoItems=D.who.slice(0,3).map(w=>({channel:'WHO',text:w.title,date:w.date,isWho:true}));
+  const osintItems=[...allPosts.slice(0,20),...whoItems];
+
   const osintCards=osintItems.map(p=>{
     const isU=p.urgentFlags&&p.urgentFlags.length>0;
     const views=p.views?p.views>=1000?`${(p.views/1000).toFixed(0)}K`:p.views:'';
     const age=p.date?getAge(p.date):'';
-    const flags=(p.urgentFlags||[]).map(f=>`<span class="tk-src tg" style="margin-right:2px">${f}</span>`).join('');
-    const srcCls=p.isWho?'style="color:#69f0ae;border-color:rgba(105,240,174,0.4)"':'class="tk-src tg"';
-    return `<div class="tk-card ${isU?'urgent':''}"><span ${srcCls}>${(p.channel||'OSINT').toUpperCase().substring(0,14)}</span>${views?`<span class="tk-src other">${views}</span>`:''}<span class="tk-time">${age}</span>${flags}<div class="tk-head">${cleanText((p.text||'').substring(0,160))}</div></div>`;
+    const flags=(p.urgentFlags||[]).slice(0,2).map(f=>`<span class="oc-flag">${f}</span>`).join('');
+    const chanColor=p.isWho?'color:#20d880':'';
+    return `<div class="osint-card ${isU?'urgent':''}">
+      <div class="oc-head">
+        <span class="oc-chan" style="${chanColor}">${(p.channel||'OSINT').toUpperCase().substring(0,16)}</span>
+        ${views?`<span class="oc-views">${views}</span>`:''}
+        ${flags}
+        <span class="oc-age">${age}</span>
+      </div>
+      <div class="oc-text">${cleanText((p.text||'').substring(0,180))}</div>
+    </div>`;
   }).join('');
-  const osintDuration=Math.max(25,osintItems.length*3);
 
-  const signalMetrics=[
-    {l:'Incident Tempo',v:D.tg.urgent.length,p:70},
-    {l:'Air Theaters',v:D.air.length,p:60},
-    {l:'Thermal Spikes',v:D.thermal.reduce((s,t)=>s+t.hc,0),p:80},
-    {l:'SDR Nodes',v:D.sdr.total,p:92},
-    {l:'Chokepoints',v:D.chokepoints.length,p:50},
-    {l:'WHO Alerts',v:D.who.length,p:40}
+  const newsItems=(D.newsFeed||[]).slice(0,12).map(n=>{
+    const sc=n.source?n.source.substring(0,10).toUpperCase():'NEWS';
+    return `<div class="news-item"><span class="ni-src">${sc}</span>${cleanText(n.headline||'')}</div>`;
+  }).join('');
+
+  const totalAir=D.air.reduce((s,a)=>s+a.total,0);
+  const totalThermal=D.thermal.reduce((s,t)=>s+t.det,0);
+  const conflictEvents=D.acled?.totalEvents||0;
+  const signalCore=[
+    {l:'Incident Tempo',v:D.tg.urgent.length,max:20},
+    {l:'Air Theaters',v:D.air.length,max:10},
+    {l:'Thermal Spikes',v:D.thermal.reduce((s,t)=>s+t.hc,0),max:500},
+    {l:'SDR Nodes',v:D.sdr.total,max:200},
+    {l:'Chokepoints',v:D.chokepoints.length,max:15},
+    {l:'WHO Alerts',v:D.who.length,max:20},
+    {l:'Conflict Events',v:conflictEvents,max:500},
+    {l:'Aircraft Total',v:totalAir,max:1000},
   ];
 
   document.getElementById('rightRail').innerHTML=`
-    <div class="g-panel">
-      <div class="sec-head"><h3>Cross-Source Signals</h3><span class="badge">WORLDVIEW</span></div>
-      ${signals}
-    </div>
-    <div class="g-panel" style="display:flex;flex-direction:column">
-      <div class="sec-head"><h3>OSINT Stream</h3><span class="badge">${D.tg.urgent.length} URGENT</span></div>
-      <div class="ticker-wrap" style="--ticker-duration:${osintDuration}s;max-height:260px">
-        <div class="ticker-track">${osintCards}${osintCards}</div>
+    <div class="osint-panel">
+      <div style="padding:8px 8px 6px;flex-shrink:0;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)">OSINT Live Stream</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="badge">${D.tg.urgent.length} URGENT</span>
+          <span class="osint-expand-hint" onclick="openOSINTModal()">&#x26F6; EXPAND</span>
+        </div>
       </div>
+      <div class="osint-stream">${osintCards}</div>
     </div>
-    <div class="g-panel">
-      <div class="sec-head"><h3>Signal Core</h3><span class="badge">HOT METRICS</span></div>
-      ${signalMetrics.map(s=>`<div class="sm"><span class="sml">${s.l}</span><div class="smb"><span style="width:${s.p}%"></span></div><span class="smv">${s.v}</span></div>`).join('')}
+    <div class="news-sensors">
+      <div style="padding:6px 8px 4px;flex-shrink:0;border-bottom:1px solid var(--border)">
+        <span style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--dim)">World News</span>
+      </div>
+      <div class="news-scroll">${newsItems}</div>
+      <div style="padding:6px 8px 8px;border-top:1px solid var(--border);flex-shrink:0">
+        <div style="font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--dim);margin-bottom:5px">Signal Core</div>
+        ${signalCore.map(s=>{
+          const pct=Math.min(100,Math.round((s.v/s.max)*100));
+          return `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+            <span style="font-family:var(--mono);font-size:9px;color:var(--dim);min-width:90px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap">${s.l}</span>
+            <div style="flex:1;height:4px;background:rgba(45,85,155,0.15);border-radius:2px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:2px"></div></div>
+            <span style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text);min-width:28px;text-align:right">${s.v}</span>
+          </div>`;
+        }).join('')}
+      </div>
     </div>`;
 }
+
+// === OSINT MODAL ===
+function openOSINTModal(){
+  if(!D) return;
+  const allPosts=[...D.tg.urgent,...D.tg.topPosts].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+  const whoItems=D.who.map(w=>({channel:'WHO ALERT',text:w.title,date:w.date,isWho:true}));
+  const allItems=[...allPosts,...whoItems];
+  const cards=allItems.map(p=>{
+    const isU=p.urgentFlags&&p.urgentFlags.length>0;
+    const views=p.views?p.views>=1000?`${(p.views/1000).toFixed(0)}K`:p.views:'';
+    const age=p.date?getAge(p.date):'';
+    const flags=(p.urgentFlags||[]).slice(0,3).map(f=>`<span class="oc-flag">${f}</span>`).join('');
+    const chanColor=p.isWho?'color:var(--green)':'';
+    return `<div class="osint-card ${isU?'urgent':''}">
+      <div class="oc-head">
+        <span class="oc-chan" style="${chanColor}">${(p.channel||'OSINT').toUpperCase().substring(0,18)}</span>
+        ${views?`<span class="oc-views">${views}</span>`:''}
+        ${flags}
+        <span class="oc-age">${age}</span>
+      </div>
+      <div class="oc-text" style="white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.5">${cleanText(p.text||'')}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('osintModalBody').innerHTML=cards||'<div style="padding:20px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:11px">NO DATA</div>';
+  document.getElementById('osintModalCount').textContent=` — ${allItems.length} items`;
+  document.getElementById('osintModal').classList.add('show');
+}
+function closeOSINTModal(){
+  document.getElementById('osintModal').classList.remove('show');
+  document.getElementById('osintModalBody').innerHTML='';
+}
+// Close on Escape key
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOSINTModal()});
 
 // === HELPERS ===
 function getAge(d){const ms=Date.now()-new Date(d).getTime();const h=Math.floor(ms/3600000);if(h<1)return 'just now';if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago'}
@@ -1145,7 +1234,7 @@ function runBoot(){
 
 // === REINIT (for live updates without boot sequence) ===
 function reinit(){
-  renderTopbar();renderLeftRail();renderLower();renderRight();
+  renderTopbar();renderLeftRail();renderCenter();renderLower();renderRight();
   plotMarkers();
 }
 
@@ -1184,7 +1273,7 @@ function connectSSE(){
 // === INIT ===
 let booted = false;
 function init(){
-  renderTopbar();renderLeftRail();renderLower();renderRight();
+  renderTopbar();renderLeftRail();renderCenter();renderLower();renderRight();
   initMap();
   if (!booted) { runBoot(); booted = true; }
   // Close popup on click outside markers

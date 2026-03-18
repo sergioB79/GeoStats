@@ -99,6 +99,15 @@ function sanitizeExternalUrl(raw) {
   }
 }
 
+function getSourceHealth(src) {
+  if (!src) return { err: true, degraded: false };
+  if (src.error) return { err: true, degraded: true };
+
+  const state = typeof src.status === 'string' ? src.status.toLowerCase() : '';
+  const degraded = ['limited', 'no_key', 'no_credentials', 'no_data', 'error'].includes(state);
+  return { err: degraded || Boolean(src.stale), degraded };
+}
+
 // === RSS Fetching ===
 async function fetchRSS(url, source) {
   try {
@@ -406,9 +415,15 @@ export async function synthesize(data) {
     topTitles: (gdeltData.allArticles || []).slice(0, 5).map(a => a.title?.substring(0, 80))
   };
 
-  const health = Object.entries(data.sources).map(([name, src]) => ({
-    n: name, err: Boolean(src.error), stale: Boolean(src.stale)
-  }));
+  const health = Object.entries(data.sources).map(([name, src]) => {
+    const sourceHealth = getSourceHealth(src);
+    return {
+      n: name,
+      err: sourceHealth.err,
+      degraded: sourceHealth.degraded,
+      stale: Boolean(src.stale),
+    };
+  });
 
   // === Yahoo Finance live market data ===
   const yfData = data.sources.YFinance || {};
@@ -450,14 +465,23 @@ export async function synthesize(data) {
   // Fetch RSS
   const news = await fetchAllNews();
 
+  const healthyCount = health.filter(s => !s.err).length;
+  const degradedCount = health.filter(s => s.degraded).length;
+  const failedCount = data.errors?.length || 0;
+
   const V2 = {
-    meta: data.crucix, air, thermal, tSignals, chokepoints, nuke, nukeSignals,
+    meta: {
+      ...data.crucix,
+      sourcesOk: healthyCount,
+      sourcesHealthy: healthyCount,
+      sourcesDegraded: degradedCount,
+      sourcesFailed: failedCount,
+    }, air, thermal, tSignals, chokepoints, nuke, nukeSignals,
     sdr: { total: sdrNet.totalReceivers || 0, online: sdrNet.online || 0, zones: sdrZones },
     tg: { posts: tgData.totalPosts || 0, urgent: tgUrgent, topPosts: tgTop },
     who, fred, energy, bls, treasury, gscpi, defense, noaa, acled, gdelt, space, health, news,
-    markets, // Live Yahoo Finance market data
-    ideas: [], ideasSource: 'disabled',
-    // newsFeed for ticker (merged RSS + GDELT + Telegram)
+    markets,
+    ideas: [], ideasSource: 'pending',
     newsFeed: buildNewsFeed(news, gdeltData, tgUrgent, tgTop),
   };
 

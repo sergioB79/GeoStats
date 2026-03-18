@@ -34,6 +34,23 @@ let sweepInProgress = false;
 const startTime = Date.now();
 const sseClients = new Set();
 
+function getSourceSummary(meta = {}) {
+  const healthy = meta.sourcesHealthy ?? meta.sourcesOk ?? 0;
+  const total = meta.sourcesQueried || 0;
+  const degraded = meta.sourcesDegraded || 0;
+  const failed = meta.sourcesFailed || 0;
+  return { healthy, total, degraded, failed };
+}
+
+function formatSourceSummary(meta = {}) {
+  const { healthy, total, degraded, failed } = getSourceSummary(meta);
+  const extras = [];
+  if (degraded > 0) extras.push(`${degraded} degraded`);
+  if (failed > 0) extras.push(`${failed} failed`);
+  return `Sources: ${healthy}/${total} healthy${extras.length ? ` (${extras.join(', ')})` : ''}`;
+}
+
+
 // === Delta/Memory ===
 const memory = new MemoryManager(RUNS_DIR);
 
@@ -52,6 +69,7 @@ if (telegramAlerter.isConfigured) {
     const uptime = Math.floor((Date.now() - startTime) / 1000);
     const h = Math.floor(uptime / 3600);
     const m = Math.floor((uptime % 3600) / 60);
+    const sourceSummary = formatSourceSummary(currentData?.meta);
     const sourcesOk = currentData?.meta?.sourcesOk || 0;
     const sourcesTotal = currentData?.meta?.sourcesQueried || 0;
     const sourcesFailed = currentData?.meta?.sourcesFailed || 0;
@@ -67,7 +85,7 @@ if (telegramAlerter.isConfigured) {
       `Last sweep: ${lastSweepTime ? new Date(lastSweepTime).toLocaleTimeString() + ' UTC' : 'never'}`,
       `Next sweep: ${nextSweep} UTC`,
       `Sweep in progress: ${sweepInProgress ? '🔄 Yes' : '⏸️ No'}`,
-      `Sources: ${sourcesOk}/${sourcesTotal} OK${sourcesFailed > 0 ? ` (${sourcesFailed} failed)` : ''}`,
+      sourceSummary,
       `LLM: ${llmStatus}`,
       `SSE clients: ${sseClients.size}`,
       `Dashboard: http://localhost:${config.port}`,
@@ -362,7 +380,7 @@ async function runSweepCycle() {
     // 6. Push to all connected browsers
     broadcast({ type: 'update', data: currentData });
 
-    console.log(`[Crucix] Sweep complete — ${currentData.meta.sourcesOk}/${currentData.meta.sourcesQueried} sources OK`);
+    console.log(`[Crucix] Sweep complete — ${formatSourceSummary(currentData.meta)}`);
     console.log(`[Crucix] ${currentData.ideas.length} ideas (${synthesized.ideasSource}) | ${currentData.news.length} news | ${currentData.newsFeed.length} feed items`);
     if (delta?.summary) console.log(`[Crucix] Delta: ${delta.summary.totalChanges} changes, ${delta.summary.criticalChanges} critical, direction: ${delta.summary.direction}`);
     console.log(`[Crucix] Next sweep at ${new Date(Date.now() + config.refreshIntervalMinutes * 60000).toLocaleTimeString()}`);

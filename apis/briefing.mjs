@@ -43,6 +43,18 @@ import { briefing as space } from './sources/space.mjs';
 // === Tier 5: Live Market Data ===
 import { briefing as yfinance } from './sources/yfinance.mjs';
 
+function classifySourceResult(source) {
+  if (!source || source.status !== 'ok') return 'failed';
+
+  const payload = source.data || {};
+  if (payload.error) return 'degraded';
+
+  const state = typeof payload.status === 'string' ? payload.status.toLowerCase() : '';
+  if (['ok', 'active', 'live', 'ready', 'web_scrape', 'bot_api', 'bot_api_empty_fallback_scrape'].includes(state)) return 'healthy';
+  if (['limited', 'no_key', 'no_credentials', 'no_data', 'error'].includes(state)) return 'degraded';
+  return 'healthy';
+}
+
 export async function runSource(name, fn, ...args) {
   const start = Date.now();
   try {
@@ -58,7 +70,6 @@ export async function fullBriefing() {
   const start = Date.now();
 
   const results = await Promise.allSettled([
-    // Tier 1: Core OSINT & Geopolitical
     runSource('GDELT', gdelt),
     runSource('OpenSky', opensky),
     runSource('FIRMS', firms),
@@ -70,8 +81,6 @@ export async function fullBriefing() {
     runSource('OFAC', ofac),
     runSource('OpenSanctions', opensanctions),
     runSource('ADS-B', adsb),
-
-    // Tier 2: Economic & Financial
     runSource('FRED', fred, process.env.FRED_API_KEY),
     runSource('Treasury', treasury),
     runSource('BLS', bls, process.env.BLS_API_KEY),
@@ -79,8 +88,6 @@ export async function fullBriefing() {
     runSource('GSCPI', gscpi),
     runSource('USAspending', usaspending),
     runSource('Comtrade', comtrade),
-
-    // Tier 3: Weather, Environment, Technology, Social
     runSource('NOAA', noaa),
     runSource('EPA', epa),
     runSource('Patents', patents),
@@ -88,16 +95,16 @@ export async function fullBriefing() {
     runSource('Reddit', reddit),
     runSource('Telegram', telegram),
     runSource('KiwiSDR', kiwisdr),
-
-    // Tier 4: Space & Satellites
     runSource('Space', space),
-
-    // Tier 5: Live Market Data
     runSource('YFinance', yfinance),
   ]);
 
   const sources = results.map(r => r.status === 'fulfilled' ? r.value : { status: 'failed', error: r.reason?.message });
   const totalMs = Date.now() - start;
+  const classifications = sources.map(classifySourceResult);
+  const sourcesHealthy = classifications.filter(c => c === 'healthy').length;
+  const sourcesDegraded = classifications.filter(c => c === 'degraded').length;
+  const sourcesFailed = classifications.filter(c => c === 'failed').length;
 
   const output = {
     crucix: {
@@ -105,8 +112,10 @@ export async function fullBriefing() {
       timestamp: new Date().toISOString(),
       totalDurationMs: totalMs,
       sourcesQueried: sources.length,
-      sourcesOk: sources.filter(s => s.status === 'ok').length,
-      sourcesFailed: sources.filter(s => s.status !== 'ok').length,
+      sourcesOk: sourcesHealthy,
+      sourcesHealthy,
+      sourcesDegraded,
+      sourcesFailed,
     },
     sources: Object.fromEntries(
       sources.filter(s => s.status === 'ok').map(s => [s.name, s.data])
@@ -117,11 +126,10 @@ export async function fullBriefing() {
     ),
   };
 
-  console.error(`[Crucix] Sweep complete in ${totalMs}ms — ${output.crucix.sourcesOk}/${sources.length} sources returned data`);
+  console.error(`[Crucix] Sweep complete in ${totalMs}ms — ${sourcesHealthy} healthy, ${sourcesDegraded} degraded, ${sourcesFailed} failed`);
   return output;
 }
 
-// Run and output when executed directly
 const entryHref = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 
 if (entryHref && import.meta.url === entryHref) {
