@@ -1,4 +1,4 @@
-# GeoStats
+# GeoStats : WallPaper via Wallpaper Engine
 
 > Your own intelligence terminal. 27 sources. One command. Zero cloud.
 
